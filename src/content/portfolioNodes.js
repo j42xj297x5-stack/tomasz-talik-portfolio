@@ -427,15 +427,29 @@ These elements are presented as future design directions, not as completed runti
       plaqueGlowColor: '#FF9C47'
     },
     ornamentPath: '/png/creative_ai_ornament.png',
-    video: {
-      youtubeId: 'iLS4ia5Dz9g',
-      posterPath: ''
-    },
+    videos: [
+      {
+        youtubeId: 'iLS4ia5Dz9g',
+        posterPath: ''
+      },
+      {
+        youtubeId: 'm1ySZxdrqjY',
+        posterPath: ''
+      }
+    ],
     translations: {
       pl: {
         eyebrow: 'Tworzenie z AI',
-        videoTitle: 'Bajka o R. — Prolog I: Kamień',
-        videoDescription: 'Autorska forma filmowa łącząca narrację, generowany obraz, animację, dźwięk i montaż.',
+        videoItems: [
+          {
+            title: 'Bajka o R. — Prolog I: Kamień',
+            description: 'Autorska forma filmowa łącząca narrację, generowany obraz, animację, dźwięk i montaż.'
+          },
+          {
+            title: 'Bajka o R. — Prolog II: Droga',
+            description: 'Druga część prologu — Wędrowiec przemierza kolejne światy, ciała i kultury, odkrywając różnicę między samym przemieszczaniem się a odnalezieniem własnej Drogi.'
+          }
+        ],
         bodyText: `Tworzę z AI w różnych obszarach cyfrowej pracy twórczej — od obrazu, dźwięku i obiektów 3D po kod, narrację i film.
 
 Zaczynałem od muzyki, dźwięku i grafiki artystycznej. Z czasem doszły grafika użytkowa, fotoedycja, projektowanie materiałów wizualnych, programowanie, teksturowane obiekty 3D, a także krótkie formy filmowe łączące historię, obraz, animację, głos, muzykę, efekty dźwiękowe i montaż.
@@ -453,8 +467,16 @@ AI nie zastępuje twórcy. Poszerza przestrzeń, w której można opowiadać, ek
       },
       en: {
         eyebrow: 'Creating with AI',
-        videoTitle: 'Bajka o R. — Prologue I: The Stone',
-        videoDescription: 'An original film form combining narrative, generative imagery, animation, sound, and editing.',
+        videoItems: [
+          {
+            title: 'Bajka o R. — Prologue I: The Stone',
+            description: 'An original film form combining narrative, generative imagery, animation, sound, and editing.'
+          },
+          {
+            title: 'Bajka o R. — Prologue II: The Path',
+            description: 'The second part of the prologue — the Wanderer crosses different worlds, bodies, and cultures, discovering the difference between simply moving and finding his own Path.'
+          }
+        ],
         bodyText: `I create with AI across different areas of digital creative work — from image, sound, and 3D objects to code, narrative, and film.
 
 I began with music, sound, and artistic graphics. Over time, this expanded into applied visual design, photo editing, visual communication, programming, textured 3D objects, and short films combining story, imagery, animation, voice, music, sound effects, and editing.

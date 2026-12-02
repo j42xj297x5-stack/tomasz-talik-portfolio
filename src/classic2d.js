@@ -103,24 +103,48 @@ function renderDemoMarkup(node, interfaceCopy) {
   `;
 }
 
+function getVideoEntries(node, interfaceCopy) {
+  const videos = Array.isArray(node.videos)
+    ? node.videos
+    : (node.video ? [node.video] : []);
+  const videoItems = Array.isArray(node.videoItems) ? node.videoItems : [];
+
+  return videos.flatMap((sourceVideo, index) => {
+    const video = getConfiguredYouTubeVideo(sourceVideo);
+    if (!video) return [];
+
+    const localizedItem = videoItems[index] || {};
+    const title = localizedItem.title
+      || (index === 0 ? node.videoTitle : '')
+      || interfaceCopy.videoTitle;
+    const description = localizedItem.description
+      || (index === 0 ? node.videoDescription : '')
+      || '';
+
+    return [{ sourceVideo, video, title, description }];
+  });
+}
+
 function renderVideoMarkup(node, interfaceCopy) {
-  const video = getConfiguredYouTubeVideo(node.video);
-  if (!video) return '';
-  const posterStyle = video.posterPath
-    ? ` style="background-image:url('${escapeHtml(publicPath(video.posterPath))}')"`
-    : '';
-  const videoTitle = node.videoTitle || interfaceCopy.videoTitle;
-  const videoDescription = node.videoDescription || '';
-  return `
-    <section class="classic-2d-panel__video">
-      <h3>${escapeHtml(videoTitle)}</h3>
-      ${videoDescription ? `<p class="classic-2d-panel__video-description">${escapeHtml(videoDescription)}</p>` : ''}
-      <div class="classic-2d-panel__video-player" data-classic-youtube-player${posterStyle}>
-        <button class="classic-2d-panel__video-play" type="button" data-classic-youtube-play aria-label="${escapeHtml(interfaceCopy.playVideoAria)}: ${escapeHtml(videoTitle)}">${escapeHtml(interfaceCopy.playVideo)}</button>
-      </div>
-      <a class="classic-2d-panel__video-link" href="${escapeHtml(video.watchUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(interfaceCopy.openOnYouTube)} — ${escapeHtml(interfaceCopy.opensInNewTab)}">${escapeHtml(interfaceCopy.openOnYouTube)}</a>
-    </section>
-  `;
+  const videoEntries = getVideoEntries(node, interfaceCopy);
+  if (!videoEntries.length) return '';
+
+  return videoEntries.map(({ video, title, description }, index) => {
+    const posterStyle = video.posterPath
+      ? ` style="background-image:url('${escapeHtml(publicPath(video.posterPath))}')"`
+      : '';
+
+    return `
+      <section class="classic-2d-panel__video" data-classic-video-item>
+        <h3>${escapeHtml(title)}</h3>
+        ${description ? `<p class="classic-2d-panel__video-description">${escapeHtml(description)}</p>` : ''}
+        <div class="classic-2d-panel__video-player" data-classic-youtube-player${posterStyle}>
+          <button class="classic-2d-panel__video-play" type="button" data-classic-youtube-play data-classic-video-index="${index}" aria-label="${escapeHtml(interfaceCopy.playVideoAria)}: ${escapeHtml(title)}">${escapeHtml(interfaceCopy.playVideo)}</button>
+        </div>
+        <a class="classic-2d-panel__video-link" href="${escapeHtml(video.watchUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(interfaceCopy.openOnYouTube)} — ${escapeHtml(interfaceCopy.opensInNewTab)}">${escapeHtml(interfaceCopy.openOnYouTube)}</a>
+      </section>
+    `;
+  }).join('');
 }
 
 function renderProjectLinksMarkup(projectLinks, interfaceCopy) {
@@ -445,7 +469,7 @@ export function startClassic2D({ container, language = 'en', onBackToModes }) {
 
   const closePanel = ({ restoreFocus = true } = {}) => {
     if (panel.hidden) return;
-    releaseYouTubeIframe(panel.querySelector('[data-classic-youtube-player]'));
+    panel.querySelectorAll('[data-classic-youtube-player]').forEach((player) => releaseYouTubeIframe(player));
     panel.hidden = true;
     panel.innerHTML = '';
     panel.removeAttribute('data-panel-theme');
@@ -474,9 +498,15 @@ export function startClassic2D({ container, language = 'en', onBackToModes }) {
   panel.addEventListener('click', (event) => {
     const playVideoButton = event.target.closest('[data-classic-youtube-play]');
     if (playVideoButton) {
-      const player = panel.querySelector('[data-classic-youtube-player]');
-      const iframeTitle = activePanelContent?.videoTitle || activePanelContent?.title || interfaceCopy.videoTitle;
-      loadYouTubeIframe(player, activePanelContent?.video, `${iframeTitle} — ${interfaceCopy.videoTitle}`);
+      const requestedIndex = Number.parseInt(playVideoButton.dataset.classicVideoIndex ?? '0', 10);
+      const videoIndex = Number.isFinite(requestedIndex) ? requestedIndex : 0;
+      const videoEntry = getVideoEntries(activePanelContent || {}, interfaceCopy)[videoIndex];
+      const player = playVideoButton
+        .closest('[data-classic-video-item]')
+        ?.querySelector('[data-classic-youtube-player]');
+      if (videoEntry) {
+        loadYouTubeIframe(player, videoEntry.sourceVideo, `${videoEntry.title} — ${interfaceCopy.videoTitle}`);
+      }
       return;
     }
 
@@ -574,7 +604,7 @@ export function startClassic2D({ container, language = 'en', onBackToModes }) {
   return {
     openProject,
     destroy() {
-      releaseYouTubeIframe(panel.querySelector('[data-classic-youtube-player]'));
+      panel.querySelectorAll('[data-classic-youtube-player]').forEach((player) => releaseYouTubeIframe(player));
       stageResizeObserver?.disconnect();
       window.removeEventListener('keydown', handleKeydown);
       document.body.classList.remove('classic-2d-panel-open', 'demo-lightbox-open');
