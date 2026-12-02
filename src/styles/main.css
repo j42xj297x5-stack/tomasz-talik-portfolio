@@ -2585,6 +2585,19 @@ body {
   font-size: clamp(1rem, 2vw, 1.2rem);
 }
 
+.overlay__video-description,
+.classic-2d-panel__video-description {
+  margin: 0 0 0.85rem;
+  color: var(--panel-text);
+  line-height: 1.55;
+}
+
+.overlay__video-item + .overlay__video-item {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid color-mix(in srgb, var(--panel-frame) 36%, transparent);
+}
+
 .overlay__video-player,
 .classic-2d-panel__video-player {
   position: relative;
