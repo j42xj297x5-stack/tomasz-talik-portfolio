@@ -77,50 +77,79 @@ export function createOverlay({ language, onClose } = {}) {
 
   let demoLightboxOpener = null;
 
+  const getVideoEntries = (nodeData) => {
+    const videos = Array.isArray(nodeData?.videos)
+      ? nodeData.videos
+      : (nodeData?.video ? [nodeData.video] : []);
+    const videoItems = Array.isArray(nodeData?.videoItems) ? nodeData.videoItems : [];
+
+    return videos.flatMap((sourceVideo, index) => {
+      const video = getConfiguredYouTubeVideo(sourceVideo);
+      if (!video) return [];
+
+      const localizedItem = videoItems[index] || {};
+      const title = localizedItem.title
+        || (index === 0 ? nodeData?.videoTitle : '')
+        || copy.videoTitle;
+      const description = localizedItem.description
+        || (index === 0 ? nodeData?.videoDescription : '')
+        || '';
+
+      return [{ sourceVideo, video, title, description }];
+    });
+  };
+
   const releaseVideo = () => {
-    releaseYouTubeIframe(videoEl?.querySelector('[data-youtube-player]'));
+    videoEl?.querySelectorAll('[data-youtube-player]').forEach((player) => releaseYouTubeIframe(player));
     videoEl?.replaceChildren();
     if (videoEl) videoEl.hidden = true;
   };
 
-  const renderVideo = (video, projectTitle, videoTitle, videoDescription) => {
+  const renderVideo = (nodeData) => {
     releaseVideo();
-    const configuredVideo = getConfiguredYouTubeVideo(video);
-    if (!videoEl || !configuredVideo) return;
+    const videoEntries = getVideoEntries(nodeData);
+    if (!videoEl || !videoEntries.length) return;
 
-    const resolvedVideoTitle = videoTitle || copy.videoTitle;
-    const heading = document.createElement('h3');
-    heading.textContent = resolvedVideoTitle;
+    videoEntries.forEach(({ sourceVideo, video, title, description: descriptionText }) => {
+      const item = document.createElement('section');
+      item.className = 'overlay__video-item';
 
-    const description = document.createElement('p');
-    description.className = 'overlay__video-description';
-    description.textContent = videoDescription ?? '';
+      const heading = document.createElement('h3');
+      heading.textContent = title;
 
-    const player = document.createElement('div');
-    player.className = 'overlay__video-player';
-    player.dataset.youtubePlayer = '';
-    if (configuredVideo.posterPath) {
-      player.style.backgroundImage = `url("${publicPath(configuredVideo.posterPath).replaceAll('"', '%22')}")`;
-    }
-    const playButton = document.createElement('button');
-    playButton.className = 'overlay__video-play';
-    playButton.type = 'button';
-    playButton.textContent = copy.playVideo;
-    playButton.setAttribute('aria-label', `${copy.playVideoAria}: ${resolvedVideoTitle}`);
-    playButton.addEventListener('click', () => loadYouTubeIframe(player, video, `${videoTitle || projectTitle} — ${copy.videoTitle}`), { once: true });
-    player.append(playButton);
+      const description = document.createElement('p');
+      description.className = 'overlay__video-description';
+      description.textContent = descriptionText;
 
-    const directLink = document.createElement('a');
-    directLink.className = 'overlay__video-link';
-    directLink.href = configuredVideo.watchUrl;
-    directLink.target = '_blank';
-    directLink.rel = 'noopener noreferrer';
-    directLink.textContent = copy.openOnYouTube;
-    directLink.setAttribute('aria-label', `${copy.openOnYouTube} — ${copy.opensInNewTab}`);
+      const player = document.createElement('div');
+      player.className = 'overlay__video-player';
+      player.dataset.youtubePlayer = '';
+      if (video.posterPath) {
+        player.style.backgroundImage = `url("${publicPath(video.posterPath).replaceAll('"', '%22')}")`;
+      }
 
-    videoEl.append(heading);
-    if (videoDescription) videoEl.append(description);
-    videoEl.append(player, directLink);
+      const playButton = document.createElement('button');
+      playButton.className = 'overlay__video-play';
+      playButton.type = 'button';
+      playButton.textContent = copy.playVideo;
+      playButton.setAttribute('aria-label', `${copy.playVideoAria}: ${title}`);
+      playButton.addEventListener('click', () => loadYouTubeIframe(player, sourceVideo, `${title} — ${copy.videoTitle}`), { once: true });
+      player.append(playButton);
+
+      const directLink = document.createElement('a');
+      directLink.className = 'overlay__video-link';
+      directLink.href = video.watchUrl;
+      directLink.target = '_blank';
+      directLink.rel = 'noopener noreferrer';
+      directLink.textContent = copy.openOnYouTube;
+      directLink.setAttribute('aria-label', `${copy.openOnYouTube} — ${copy.opensInNewTab}`);
+
+      item.append(heading);
+      if (descriptionText) item.append(description);
+      item.append(player, directLink);
+      videoEl.append(item);
+    });
+
     videoEl.hidden = false;
   };
 
@@ -451,7 +480,7 @@ export function createOverlay({ language, onClose } = {}) {
       subtitleEl.hidden = !subtitle;
       subtitleEl.textContent = subtitle;
 
-      renderVideo(nodeData.video, nodeData.title, nodeData.videoTitle, nodeData.videoDescription);
+      renderVideo(nodeData);
 
       renderProjectLinks(nodeData.projectLinks);
       renderCaseStudy(nodeData.caseStudy);
